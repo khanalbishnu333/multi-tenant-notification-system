@@ -26,7 +26,7 @@ Follow these steps to get the project running locally:
 
     ```bash
     git clone [repository-url]
-    cd notification-system
+    cd multi-tenant-notification-system
     ```
 
 2.  **Install Dependencies**:
@@ -40,11 +40,6 @@ Follow these steps to get the project running locally:
     ```bash
     cp .env.example .env
     php artisan key:generate
-    ```
-
-4.  **Install Frontend Assets (Optional)**:
-    ```bash
-    npm install && npm run build
     ```
 
 ---
@@ -116,6 +111,11 @@ The system is designed for massive scale and easy extensibility:
 
 ## API Documentation
 
+    -We used id and uuid  both for notification and user table for easy  to view data in database from id and send uuid to frontend for better security.
+    -We used tenant_id for tenant isolation.
+    -We used pivot table for notification recipients.
+    -Add notification event for event sourcing.
+
 ### 1. Send Notification
 
 **POST** `/api/notifications`
@@ -125,10 +125,10 @@ The system is designed for massive scale and easy extensibility:
 ```json
 {
     "is_public": 1, // 1 for tenant-wide, 0 for targeted
-    "recipient_ids": ["uuid-1"], // Optional: User UUIDs if not public
+    "recipient_ids": ["uuid-1"], // Optional: User UUIDs if not public //we send user uuid in api request
     "channel": "push", // choice: email, sms, push
     "content": "Alert Message",
-    "scheduled_at": "2026-04-01T12:00:00Z", // Optional: Future ISO8601 date
+    "scheduled_at": "2026-04-01T12:00:00Z", //  or 2026-03-30 10:00:00 //Optional datetime
     "metadata": { "icon": "warning" }
 }
 ```
@@ -176,7 +176,7 @@ Lists all targeted users and their individual delivery status (sent/failed).
   This separates concerns, making it easy to swap input sources or third-party providers without touching core business logic.
 - **Relational Junction Table**: For mass notifications, instead of duplicating content or using JSON blobs, I used a `notification_recipients` junction table. This allows us to track **individual delivery status** and attempts per user without inflating the main `notifications` table.
 - **Transactional Integrity**: The creation process is wrapped in a **DB Transaction**. This ensures that the notification record, its recipients, and the initial audit log are created atomically.
-- **Channel Strategy Pattern**: Delivery logic is decoupled into a dedicated **[`ChannelManager`](file:///home/bishnu/Documents/other/assignment/notification-system/app/Notifications/Channels/ChannelManager.php)**. This allows the system to support new message types without modifying core queue jobs, adhering to the Open/Closed Principle.
+- **Channel Strategy Pattern**: Delivery logic is decoupled into a dedicated **[`ChannelManager`](ChannelManager.php)**. This allows the system to support new message types without modifying core queue jobs, adhering to the Open/Closed Principle.
 - **Public UUID Identifiers**: I avoided exposing auto-incrementing integer IDs in the API. All public interaction uses **secure UUIDs**, which enhances security and prevents data enumeration.
 
 ---
